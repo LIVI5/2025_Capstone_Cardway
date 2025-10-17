@@ -3,7 +3,7 @@ spring:
     name: cardway
 
   datasource:
-    url: jdbc:mysql://127.0.0.1:3306/cardway?serverTimezone=UTC&characterEncoding=UTF-8
+    url: jdbc:mysql://localhost:3306/cardway?serverTimezone=UTC&characterEncoding=UTF-8
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -60,3 +60,7 @@ app:
   jwt:
     secret: ${JWT_SECRET_KEY}
     access-token-validity-in-seconds: 86400
+
+logging:
+  level:
+    org.springframework.security: DEBUG
