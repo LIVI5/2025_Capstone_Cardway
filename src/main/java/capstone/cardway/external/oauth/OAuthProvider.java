@@ -1,4 +1,4 @@
-package capstone.cardway.domain.user.domain;
+package capstone.cardway.external.oauth;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;

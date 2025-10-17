@@ -1,6 +1,5 @@
 package capstone.cardway.external.oauth;
 
-import capstone.cardway.domain.user.domain.OAuthProvider;
 import capstone.cardway.domain.user.domain.User;
 import lombok.Builder;
 import lombok.Getter;
