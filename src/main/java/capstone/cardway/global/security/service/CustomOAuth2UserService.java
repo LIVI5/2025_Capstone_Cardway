@@ -41,7 +41,7 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         ).orElseGet(() -> {
             // DB에 정보가 없으면 attributes에서 User 엔티티 생성 후 저장
             User newUser = attributes.toEntity();
-            return (User) userRepository.save(newUser);
+            return userRepository.save(newUser);
         });
     }
 
