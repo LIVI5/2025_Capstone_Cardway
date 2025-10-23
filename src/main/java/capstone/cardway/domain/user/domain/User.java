@@ -5,6 +5,9 @@ import capstone.cardway.global.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Entity
 @Table(name = "user")
 @Getter
@@ -33,4 +36,8 @@ public class User extends BaseEntity {
 
     @Column(length = 100)
     private String connectedId; // CODEF Connected ID (NULL 허용)
+
+    // UserCard 1:N
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<UserCard> userCards = new ArrayList<>();
 }
