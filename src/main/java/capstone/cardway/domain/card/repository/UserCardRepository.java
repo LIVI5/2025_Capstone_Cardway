@@ -1,0 +1,14 @@
+package capstone.cardway.domain.card.repository;
+
+import capstone.cardway.domain.card.domain.Card;
+import capstone.cardway.domain.user.domain.User;
+import capstone.cardway.domain.user.domain.UserCard;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface UserCardRepository extends JpaRepository<UserCard, Long> {
+    Optional<UserCard> findByUserAndCard(User user, Card card);
+    List<UserCard> findAllByUser(User user);
+}

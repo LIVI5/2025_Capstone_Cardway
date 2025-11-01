@@ -37,7 +37,12 @@ public class User extends BaseEntity {
     @Column(length = 100)
     private String connectedId; // CODEF Connected ID (NULL 허용)
 
+    public void updateConnectedId(String connectedId) {
+        this.connectedId = connectedId;
+    }
+
     // UserCard 1:N
+    @Builder.Default
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<UserCard> userCards = new ArrayList<>();
 }
