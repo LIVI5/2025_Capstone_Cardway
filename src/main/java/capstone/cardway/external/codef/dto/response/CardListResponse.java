@@ -37,9 +37,6 @@ public class CardListResponse {
 
         @JsonProperty("resCardNo")
         private String maskedCardNo;
-
-        @JsonProperty("resImageLink")
-        private String imageUrl;
     }
 
     @Getter

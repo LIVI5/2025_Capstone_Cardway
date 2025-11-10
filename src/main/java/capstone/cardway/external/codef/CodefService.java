@@ -12,6 +12,7 @@ import capstone.cardway.domain.user.repository.UserRepository;
 import capstone.cardway.external.codef.dto.request.CreateConnectedIdRequest;
 import capstone.cardway.external.codef.dto.response.CardListResponse;
 import capstone.cardway.external.codef.dto.response.TransactionListResponse;
+import capstone.cardway.external.codef.dto.response.ConnectedIdResponse;
 import capstone.cardway.global.exception.exceptions.BusinessException;
 import capstone.cardway.global.response.ResponseCode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -22,6 +23,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -33,6 +35,7 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class CodefService {
+
     private final EasyCodef easyCodef;
     private final EasyCodefUtil easyCodefUtil;
     private final ObjectMapper objectMapper;
@@ -46,25 +49,25 @@ public class CodefService {
     private static final String CARD_LIST_PATH = "/v1/kr/card/p/account/card-list";
     private static final String TRANSACTION_LIST_PATH = "/v1/kr/card/p/approval/approval-list";
 
-
-    // connectedId 발급 또는 계정 추가
+    // 카드사 연결 및 connectedId 발급
     @Transactional
-    public String createOrAddConnectedId(Integer userId, CreateConnectedIdRequest request) {
+    public String createOrAddConnectedId(Integer userId, CreateConnectedIdRequest request, String cardCompanyCode) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ResponseCode.USER_NOT_FOUND));
 
-        // 카드사 이름 -> CODEF 코드 변환
-        CardCompany company;
-        try {
-            company = CardCompany.findByDescription(request.getCardCompany());
-        } catch (IllegalArgumentException e) {
-            throw new BusinessException(ResponseCode.INVALID_PARAMETER, "알 수 없는 카드사 이름입니다.");
+        // 카드사 중복 체크
+        List<String> connectedCompanies = user.getConnectedCompany() == null ? new ArrayList<>() :
+                new ArrayList<>(Arrays.asList(user.getConnectedCompany().split(",")));
+
+        if (connectedCompanies.contains(cardCompanyCode)) {
+            log.info("User {} already connected to company {}", userId, cardCompanyCode);
+            return user.getConnectedId();
         }
 
+        // CODEF 요청용 account 생성
         HashMap<String, Object> account = new HashMap<>();
-        account.put("organization", company.getCode());
+        account.put("organization", cardCompanyCode);
         account.put("id", request.getLoginId());
-
         try {
             account.put("password", easyCodefUtil.encryptRSA(request.getLoginPw(), easyCodef.getPublicKey()));
         } catch (Exception e) {
@@ -79,7 +82,6 @@ public class CodefService {
         params.put("accountList", accountList);
         params.put("grantType", "password");
 
-        // Connected ID가 없으면 create, 있으면 add
         boolean hasConnectedId = user.getConnectedId() != null && !user.getConnectedId().isEmpty();
         String apiPath = hasConnectedId ? ADD_ACCOUNT_PATH : CREATE_CONNECTED_ID_PATH;
 
@@ -88,30 +90,27 @@ public class CodefService {
         }
 
         try {
-            String response = easyCodef.requestProduct(
-                    apiPath,
-                    EasyCodefServiceType.DEMO,
-                    params
-            );
+            String response = easyCodef.requestProduct(apiPath, EasyCodefServiceType.DEMO, params);
+            ConnectedIdResponse responseDto = objectMapper.readValue(response, ConnectedIdResponse.class);
 
-            Map<String, Object> resultMap = objectMapper.readValue(response, Map.class);
-            Map<String, Object> dataMap = (Map<String, Object>) resultMap.get("data");
-
-            String connectedId = hasConnectedId
-                    ? user.getConnectedId()
-                    : (String) dataMap.get("connectedId");
+            String connectedId = hasConnectedId ? user.getConnectedId() : responseDto.getData().getConnectedId();
 
             if (connectedId == null || connectedId.isEmpty()) {
                 throw new BusinessException(ResponseCode.CODEF_API_ERROR, "connectedId not found in response");
             }
 
+            // connectedId와 카드사 추가
             if (!hasConnectedId) {
                 user.setConnectedId(connectedId);
-                userRepository.save(user);
                 log.info("CODEF connectedId created for user {}: {}", userId, connectedId);
-            } else {
-                log.info("CODEF account added for existing connectedId {} (user {})", connectedId, userId);
             }
+
+            if (!connectedCompanies.contains(cardCompanyCode)) {
+                connectedCompanies.add(cardCompanyCode);
+                user.setConnectedCompany(String.join(",", connectedCompanies));
+            }
+
+            userRepository.save(user);
 
             return connectedId;
 
@@ -121,21 +120,20 @@ public class CodefService {
         }
     }
 
-
     // 보유 카드 조회
     @Transactional
-    public void syncUserCards(Integer userId, HashMap<String, Object> baseParams) {
+    public void syncUserCards(Integer userId, String connectedId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ResponseCode.USER_NOT_FOUND));
 
         try {
-            String jsonResponse = easyCodef.requestProduct(CARD_LIST_PATH, EasyCodefServiceType.DEMO, baseParams);
+            HashMap<String, Object> params = new HashMap<>();
+            params.put("id", connectedId);
+
+            String jsonResponse = easyCodef.requestProduct(CARD_LIST_PATH, EasyCodefServiceType.DEMO, params);
             CardListResponse responseDto = objectMapper.readValue(jsonResponse, CardListResponse.class);
 
-            if (!responseDto.isSuccess() || responseDto.getData().getCardList() == null) {
-                log.info("No cards found for user {}", userId);
-                return;
-            }
+            if (!responseDto.isSuccess() || responseDto.getData().getCardList() == null) return;
 
             for (CardListResponse.CardInfo info : responseDto.getData().getCardList()) {
                 CardCompany companyEnum = CardCompany.findByDescription(info.getCompany());
@@ -168,15 +166,11 @@ public class CodefService {
 
     // 카드 승인내역 조회
     @Transactional
-    public void syncCardTransactions(Integer userId,
-                                     HashMap<String, Object> baseParams,
-                                     LocalDate startDate,
-                                     LocalDate endDate) {
-
+    public void syncCardTransactions(Integer userId, String connectedId, LocalDate startDate, LocalDate endDate) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ResponseCode.USER_NOT_FOUND));
 
-        List<UserCard> userCards = userCardRepository.findAllByUser(user);
+        List<UserCard> userCards = user.getUserCards();
         if (userCards.isEmpty()) return;
 
         Map<String, UserCard> cardMap = userCards.stream()
@@ -188,7 +182,7 @@ public class CodefService {
         String end = endDate.format(formatter);
 
         for (UserCard userCard : userCards) {
-            HashMap<String, Object> params = new HashMap<>(baseParams);
+            HashMap<String, Object> params = new HashMap<>();
             params.put("organization", userCard.getCard().getCardCompany().getCode());
             params.put("cardNo", userCard.getCodefCardNo());
             params.put("startDate", start);
@@ -204,7 +198,6 @@ public class CodefService {
                 if (!responseDto.isSuccess() || responseDto.getData().getTransactionList() == null) continue;
 
                 processAndSaveTransactions(responseDto.getData().getTransactionList(), cardMap);
-
             } catch (Exception e) {
                 log.error("Failed to sync transactions for card {}: {}", userCard.getCard().getCardName(), e.getMessage());
             }

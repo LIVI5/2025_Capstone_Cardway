@@ -2,41 +2,37 @@ package capstone.cardway.controller;
 
 import capstone.cardway.domain.user.domain.User;
 import capstone.cardway.domain.user.repository.UserRepository;
+import capstone.cardway.external.codef.CodefService;
 import capstone.cardway.external.codef.dto.request.CreateConnectedIdRequest;
-import capstone.cardway.external.codef.dto.request.SyncTransactionRequest;
 import capstone.cardway.global.exception.exceptions.BusinessException;
 import capstone.cardway.global.response.BaseResponse;
 import capstone.cardway.global.response.ResponseCode;
-import capstone.cardway.external.codef.CodefService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.util.HashMap;
 
 @Slf4j
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/codef")
 public class CodefController {
+
     private final CodefService codefService;
     private final UserRepository userRepository;
 
-
-    // ConnectedID 생성
+    // 카드 연결 (ConnectedID 발급 또는 계정 추가)
     @PostMapping("/connect")
     public ResponseEntity<BaseResponse<String>> connectCard(
             @AuthenticationPrincipal Integer userId,
-            @RequestBody CreateConnectedIdRequest request
+            @RequestBody CreateConnectedIdRequest request,
+            @RequestParam String cardCompanyCode
     ) {
-        String connectedId = codefService.createOrAddConnectedId(userId, request);
+        String connectedId = codefService.createOrAddConnectedId(userId, request, cardCompanyCode);
         return ResponseEntity.ok(BaseResponse.onSuccess(ResponseCode.SUCCESS, connectedId));
     }
 
@@ -52,12 +48,7 @@ public class CodefController {
             throw new BusinessException(ResponseCode.CODEF_CONNECTED_ID_NOT_FOUND);
         }
 
-        // baseParams 생성
-        HashMap<String, Object> baseParams = new HashMap<>();
-        baseParams.put("id", user.getConnectedId());
-
-        codefService.syncUserCards(userId, baseParams);
-
+        codefService.syncUserCards(userId, user.getConnectedId());
         return ResponseEntity.ok(BaseResponse.onSuccess(ResponseCode.SUCCESS, null));
     }
 
@@ -65,7 +56,8 @@ public class CodefController {
     @PostMapping("/sync-transactions")
     public ResponseEntity<BaseResponse<Void>> syncCardTransactions(
             @AuthenticationPrincipal Integer userId,
-            @RequestBody SyncTransactionRequest requestDto
+            @RequestParam int year,
+            @RequestParam int month
     ) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ResponseCode.USER_NOT_FOUND));
@@ -74,18 +66,11 @@ public class CodefController {
             throw new BusinessException(ResponseCode.CODEF_CONNECTED_ID_NOT_FOUND);
         }
 
-        HashMap<String, Object> baseParams = new HashMap<>();
-        baseParams.put("id", user.getConnectedId());
-
-        // 요청 연/월로 startDate, endDate 계산
-        YearMonth requestedYM = YearMonth.of(requestDto.getYear(), requestDto.getMonth());
+        YearMonth requestedYM = YearMonth.of(year, month);
         LocalDate startDate = requestedYM.atDay(1);
-        LocalDate endDate = requestedYM.equals(YearMonth.now())
-                ? LocalDate.now()
-                : requestedYM.atEndOfMonth();
+        LocalDate endDate = requestedYM.equals(YearMonth.now()) ? LocalDate.now() : requestedYM.atEndOfMonth();
 
-        codefService.syncCardTransactions(userId, baseParams, startDate, endDate);
-
+        codefService.syncCardTransactions(userId, user.getConnectedId(), startDate, endDate);
         return ResponseEntity.ok(BaseResponse.onSuccess(ResponseCode.SUCCESS, null));
     }
 }

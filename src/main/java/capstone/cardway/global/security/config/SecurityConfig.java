@@ -3,7 +3,7 @@ package capstone.cardway.global.security.config;
 import capstone.cardway.external.jwt.JwtAuthenticationFilter;
 import capstone.cardway.external.jwt.JwtTokenProvider;
 import capstone.cardway.external.oauth.OAuth2AuthenticationSuccessHandler;
-import capstone.cardway.global.security.service.CustomOAuth2UserService;
+import capstone.cardway.global.security.CustomOAuth2UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

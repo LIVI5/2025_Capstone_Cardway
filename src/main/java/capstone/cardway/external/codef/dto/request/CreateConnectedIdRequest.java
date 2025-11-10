@@ -6,7 +6,6 @@ import lombok.Setter;
 @Getter
 @Setter
 public class CreateConnectedIdRequest {
-    private String cardCompany;
     private String loginId;
     private String loginPw;
 }

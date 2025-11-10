@@ -31,6 +31,14 @@ public enum CardCompany {
                 .orElse(null);
     }
 
+    public static CardCompany findByCode(String code) {
+        if (code == null) return null;
+        return Arrays.stream(values())
+                .filter(c -> c.getCode().equals(code))
+                .findFirst()
+                .orElse(null);
+    }
+
 }
 
 
