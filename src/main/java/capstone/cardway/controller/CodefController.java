@@ -25,22 +25,38 @@ public class CodefController {
     private final CodefService codefService;
     private final UserRepository userRepository;
 
+    // 카드사 연결 여부 확인
+    @GetMapping("/check-connected")
+    public ResponseEntity<BaseResponse<Boolean>> checkConnectedCard(
+            @AuthenticationPrincipal Integer userId,
+            @RequestParam String cardCompanyCode) {
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ResponseCode.USER_NOT_FOUND));
+
+        boolean isConnected = user.getConnectedCompanyList().stream()
+                .anyMatch(c -> c.getCode().equals(cardCompanyCode));
+
+        return ResponseEntity.ok(BaseResponse.onSuccess(ResponseCode.SUCCESS, isConnected));
+    }
+
     // 카드 연결 (ConnectedID 발급 또는 계정 추가)
     @PostMapping("/connect")
     public ResponseEntity<BaseResponse<String>> connectCard(
             @AuthenticationPrincipal Integer userId,
             @RequestBody CreateConnectedIdRequest request,
-            @RequestParam String cardCompanyCode
-    ) {
-        String connectedId = codefService.createOrAddConnectedId(userId, request, cardCompanyCode);
+            @RequestParam String cardCompanyCode) {
+
+        String connectedId = codefService.createConnectedAccount(userId, request, cardCompanyCode);
         return ResponseEntity.ok(BaseResponse.onSuccess(ResponseCode.SUCCESS, connectedId));
     }
 
     // 보유 카드 동기화
     @PostMapping("/sync-cards")
     public ResponseEntity<BaseResponse<Void>> syncUserCards(
-            @AuthenticationPrincipal Integer userId
-    ) {
+            @AuthenticationPrincipal Integer userId,
+            @RequestParam String cardCompanyCode) {
+
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ResponseCode.USER_NOT_FOUND));
 
@@ -48,7 +64,7 @@ public class CodefController {
             throw new BusinessException(ResponseCode.CODEF_CONNECTED_ID_NOT_FOUND);
         }
 
-        codefService.syncUserCards(userId, user.getConnectedId());
+        codefService.syncUserCards(userId, user.getConnectedId(), cardCompanyCode);
         return ResponseEntity.ok(BaseResponse.onSuccess(ResponseCode.SUCCESS, null));
     }
 
