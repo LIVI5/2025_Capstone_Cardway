@@ -90,7 +90,7 @@ public class CodefService {
                 user.updateConnectedId(connectedId);
             }
 
-            user.addConnectedCompany(CardCompany.fromCode(cardCompanyCode));
+            user.addConnectedCompany(CardCompany.findByCode(cardCompanyCode));
             userRepository.save(user);
 
             return connectedId;
