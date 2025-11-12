@@ -17,6 +17,7 @@ import lombok.*;
                 columnNames = {"user_id", "card_id"}
         )
 })
+
 public class UserCard extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -35,4 +36,8 @@ public class UserCard extends BaseEntity {
 
     @Column(length = 4)
     private String lastFourDigits;
+
+    // 승인내역 조회에 사용
+    @Column(nullable = false)
+    private String codefCardNo;
 }

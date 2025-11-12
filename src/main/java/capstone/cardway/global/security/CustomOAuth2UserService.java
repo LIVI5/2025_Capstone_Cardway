@@ -1,4 +1,4 @@
-package capstone.cardway.global.security.service;
+package capstone.cardway.global.security;
 
 import capstone.cardway.domain.user.domain.entity.User;
 import capstone.cardway.domain.user.repository.UserRepository;
