@@ -1,4 +1,4 @@
-package capstone.cardway.domain.user.domain;
+package capstone.cardway.domain.user.domain.entity;
 
 import capstone.cardway.external.oauth.OAuthProvider;
 import capstone.cardway.global.entity.BaseEntity;

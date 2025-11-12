@@ -1,6 +1,6 @@
 package capstone.cardway.external.oauth;
 
-import capstone.cardway.domain.user.domain.User;
+import capstone.cardway.domain.user.domain.entity.User;
 import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.core.user.OAuth2User;

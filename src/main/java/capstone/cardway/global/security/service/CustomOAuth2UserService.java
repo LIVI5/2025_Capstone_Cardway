@@ -1,6 +1,6 @@
 package capstone.cardway.global.security.service;
 
-import capstone.cardway.domain.user.domain.User;
+import capstone.cardway.domain.user.domain.entity.User;
 import capstone.cardway.domain.user.repository.UserRepository;
 import capstone.cardway.external.oauth.CustomOAuth2User;
 import capstone.cardway.external.oauth.OAuth2Attribute;

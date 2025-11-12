@@ -1,0 +1,41 @@
+package capstone.cardway.domain.partner.api.dto.res;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+@Getter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class PartnerResponse {
+
+    private Long partnerId;
+    private String partnerName;
+    private String partnerImageUrl;
+    private String category;
+    private Position position; // 위치 정보
+
+    @Getter
+    @Builder
+    public static class Position {
+        private String x;       // 경도
+        private String y;       // 위도
+        private int distance;   // 중심 좌표로부터의 거리 (단위: 미터)
+    }
+
+    /**
+     * Kakao API Document를 Position 객체로 변환하는 정적 메소드
+     */
+    public static Position buildPosition(PartnerKeywordSearchResponse.Document document) {
+        // Kakao API에서 distance는 String 타입으로 오므로 Integer로 파싱해야 합니다.
+        int distance = document.getDistance() != null ? Integer.parseInt(document.getDistance()) : 0;
+
+        return Position.builder()
+                .x(document.getX())
+                .y(document.getY())
+                .distance(distance)
+                .build();
+    }
+}

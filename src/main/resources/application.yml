@@ -1,6 +1,8 @@
 spring:
   application:
     name: cardway
+  config:
+    import: optional:file:.env[.properties]
 
   datasource:
     url: jdbc:mysql://localhost:3306/cardway?serverTimezone=UTC&characterEncoding=UTF-8
@@ -64,3 +66,8 @@ app:
 logging:
   level:
     org.springframework.security: DEBUG
+
+kakao:
+  map:
+    api-key: ${KAKAO_MAP_API_KEY}
+    api-url: ${KAKAO_MAP_API_URL}

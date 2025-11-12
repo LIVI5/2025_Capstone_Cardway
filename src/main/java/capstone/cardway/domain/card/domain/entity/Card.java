@@ -1,8 +1,13 @@
-package capstone.cardway.domain.card.domain;
+package capstone.cardway.domain.card.domain.entity;
 
+import capstone.cardway.domain.benefit.domain.entity.Benefit;
+import capstone.cardway.domain.card.domain.enums.CardCompany;
 import capstone.cardway.global.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.*;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Getter
@@ -25,7 +30,6 @@ public class Card extends BaseEntity {
     @Column(nullable = false)
     private String cardImageUrl;
 
-    // TODO: CardBenefit 클래스 생성 후 연결
-//    @OneToMany(mappedBy = "card", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-//    private List<CardBenefit> benefits = new ArrayList<>();
+    @OneToMany(mappedBy = "card", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private List<Benefit> benefits = new ArrayList<>();
 }

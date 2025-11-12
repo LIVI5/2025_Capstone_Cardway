@@ -1,6 +1,6 @@
-package capstone.cardway.domain.user.domain;
+package capstone.cardway.domain.user.domain.entity;
 
-import capstone.cardway.domain.card.domain.Card;
+import capstone.cardway.domain.card.domain.entity.Card;
 import capstone.cardway.global.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.*;
