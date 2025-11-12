@@ -10,4 +10,10 @@ public class BusinessException extends RuntimeException{
     public BusinessException(ResponseCode responseCode) {
         this.responseCode = responseCode;
     }
+
+    public BusinessException(ResponseCode responseCode, String customMessage) {
+        super(customMessage);
+        this.responseCode = responseCode;
+    }
+
 }

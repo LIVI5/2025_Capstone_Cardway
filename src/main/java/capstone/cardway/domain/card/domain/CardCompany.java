@@ -3,6 +3,8 @@ package capstone.cardway.domain.card.domain;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
+import java.util.Arrays;
+
 @Getter
 @RequiredArgsConstructor
 public enum CardCompany {
@@ -20,4 +22,23 @@ public enum CardCompany {
 
     private final String code;
     private final String description;
+
+    // Codef 응답 (Description)을 Enum으로 변환
+    public static CardCompany findByDescription(String description) {
+        return Arrays.stream(values())
+                .filter(company -> company.getDescription().equals(description))
+                .findFirst()
+                .orElse(null);
+    }
+
+    public static CardCompany findByCode(String code) {
+        if (code == null) return null;
+        return Arrays.stream(values())
+                .filter(c -> c.getCode().equals(code))
+                .findFirst()
+                .orElse(null);
+    }
+
 }
+
+

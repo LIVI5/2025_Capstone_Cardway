@@ -1,0 +1,13 @@
+package capstone.cardway.domain.card.repository;
+
+import capstone.cardway.domain.card.domain.Card;
+import capstone.cardway.domain.card.domain.CardCompany;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.Optional;
+
+public interface CardRepository extends JpaRepository<Card, Long> {
+    // 현재 DB에 등록된 카드인지 조회
+    Optional<Card> findByCardCompanyAndCardName(CardCompany cardCompany, String name);
+
+}

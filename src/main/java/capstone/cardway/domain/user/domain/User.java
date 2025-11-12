@@ -1,12 +1,13 @@
 package capstone.cardway.domain.user.domain;
 
+import capstone.cardway.domain.card.domain.CardCompany;
 import capstone.cardway.external.oauth.OAuthProvider;
 import capstone.cardway.global.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Entity
 @Table(name = "user")
@@ -37,7 +38,36 @@ public class User extends BaseEntity {
     @Column(length = 100)
     private String connectedId; // CODEF Connected ID (NULL 허용)
 
+    @Column(name = "connected_company")
+    private String connectedCompany; // CODEF에 연결된 카드사 목록 (콤마로 구분된 문자열)
+
+    public List<CardCompany> getConnectedCompanyList() {
+        if (connectedCompany == null || connectedCompany.isEmpty()) return new ArrayList<>();
+        return Arrays.stream(connectedCompany.split(","))
+                .map(code -> Arrays.stream(CardCompany.values())
+                        .filter(c -> c.getCode().equals(code))
+                        .findFirst().orElse(null))
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+    }
+
+    public void addConnectedCompany(CardCompany company) {
+        Set<String> codes = (connectedCompany == null || connectedCompany.isEmpty())
+                ? new HashSet<>()
+                : new HashSet<>(Arrays.asList(connectedCompany.split(",")));
+
+        if (!codes.contains(company.getCode())) {
+            codes.add(company.getCode());
+            connectedCompany = String.join(",", codes);
+        }
+    }
+
+    public void updateConnectedId(String connectedId) {
+        this.connectedId = connectedId;
+    }
+
     // UserCard 1:N
+    @Builder.Default
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<UserCard> userCards = new ArrayList<>();
 }
