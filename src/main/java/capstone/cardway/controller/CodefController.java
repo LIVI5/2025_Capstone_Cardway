@@ -1,6 +1,6 @@
 package capstone.cardway.controller;
 
-import capstone.cardway.domain.user.domain.User;
+import capstone.cardway.domain.user.domain.entity.User;
 import capstone.cardway.domain.user.repository.UserRepository;
 import capstone.cardway.external.codef.CodefService;
 import capstone.cardway.external.codef.dto.request.CreateConnectedIdRequest;

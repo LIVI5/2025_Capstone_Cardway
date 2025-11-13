@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "benefit")
+@Table(name = "benefits")
 @Getter
 @Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -27,8 +27,7 @@ public class Benefit extends BaseEntity {
     @Column(name = "benefit_title", nullable = false)
     private String benefitTitle;
 
-    @Lob
-    @Column(name = "benefit_comment")
+    @Column(name = "benefit_comment", columnDefinition = "LONGTEXT")
     private String benefitComment;
 
     @Column(name = "benefit_icon_url")

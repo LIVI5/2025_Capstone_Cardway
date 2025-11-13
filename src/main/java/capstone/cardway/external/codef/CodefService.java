@@ -1,13 +1,14 @@
 package capstone.cardway.external.codef;
 
-import capstone.cardway.domain.card.domain.Card;
-import capstone.cardway.domain.card.domain.CardCompany;
+
 import capstone.cardway.domain.card.domain.CardTransaction;
+import capstone.cardway.domain.card.domain.entity.Card;
+import capstone.cardway.domain.card.domain.enums.CardCompany;
 import capstone.cardway.domain.card.repository.CardRepository;
 import capstone.cardway.domain.card.repository.CardTransactionRepository;
 import capstone.cardway.domain.card.repository.UserCardRepository;
-import capstone.cardway.domain.user.domain.User;
-import capstone.cardway.domain.user.domain.UserCard;
+import capstone.cardway.domain.user.domain.entity.User;
+import capstone.cardway.domain.user.domain.entity.UserCard;
 import capstone.cardway.domain.user.repository.UserRepository;
 import capstone.cardway.external.codef.dto.request.CreateConnectedIdRequest;
 import capstone.cardway.external.codef.dto.response.CardListResponse;

@@ -1,7 +1,9 @@
 package capstone.cardway.domain.card.repository;
 
-import capstone.cardway.domain.card.domain.Card;
-import capstone.cardway.domain.card.domain.CardCompany;
+
+
+import capstone.cardway.domain.card.domain.entity.Card;
+import capstone.cardway.domain.card.domain.enums.CardCompany;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
