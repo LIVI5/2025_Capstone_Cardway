@@ -56,7 +56,11 @@ public class CodefService {
                 .orElseThrow(() -> new BusinessException(ResponseCode.USER_NOT_FOUND));
 
         HashMap<String, Object> account = new HashMap<>();
+        account.put("countryCode", "KR");
+        account.put("businessType", "CD");
         account.put("organization", cardCompanyCode);
+        account.put("clientType", "P");
+        account.put("loginType", "1");
         account.put("id", request.getLoginId());
 
         try {
@@ -68,7 +72,6 @@ public class CodefService {
         List<HashMap<String, Object>> accountList = List.of(account);
         HashMap<String, Object> params = new HashMap<>();
         params.put("accountList", accountList);
-        params.put("grantType", "password");
 
         boolean hasConnectedId = user.getConnectedId() != null && !user.getConnectedId().isEmpty();
         String apiPath = hasConnectedId ? ADD_ACCOUNT_PATH : CREATE_CONNECTED_ID_PATH;
@@ -180,6 +183,10 @@ public class CodefService {
                 if (!responseDto.isSuccess() || responseDto.getData().getTransactionList() == null) continue;
 
                 processAndSaveTransactions(responseDto.getData().getTransactionList(), cardMap);
+
+                log.info("[SYNC-CARD-TRANSACTIONS] cardNo={}, transactions={}",
+                        userCard.getCodefCardNo(),
+                        responseDto.getData().getTransactionList());
             } catch (Exception e) {
                 log.error("Failed to sync transactions for card {}: {}", userCard.getCard().getCardName(), e.getMessage());
             }

@@ -4,6 +4,7 @@ import capstone.cardway.domain.user.domain.User;
 import capstone.cardway.domain.user.repository.UserRepository;
 import capstone.cardway.external.codef.CodefService;
 import capstone.cardway.external.codef.dto.request.CreateConnectedIdRequest;
+import capstone.cardway.external.oauth.CustomOAuth2User;
 import capstone.cardway.global.exception.exceptions.BusinessException;
 import capstone.cardway.global.response.BaseResponse;
 import capstone.cardway.global.response.ResponseCode;
@@ -28,9 +29,10 @@ public class CodefController {
     // 카드사 연결 여부 확인
     @GetMapping("/check-connected")
     public ResponseEntity<BaseResponse<Boolean>> checkConnectedCard(
-            @AuthenticationPrincipal Integer userId,
+            @AuthenticationPrincipal CustomOAuth2User principal,
             @RequestParam String cardCompanyCode) {
 
+        Integer userId = principal.getUser().getUserId();
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ResponseCode.USER_NOT_FOUND));
 
@@ -43,9 +45,11 @@ public class CodefController {
     // 카드 연결 (ConnectedID 발급 또는 계정 추가)
     @PostMapping("/connect")
     public ResponseEntity<BaseResponse<String>> connectCard(
-            @AuthenticationPrincipal Integer userId,
+            @AuthenticationPrincipal CustomOAuth2User principal,
             @RequestBody CreateConnectedIdRequest request,
             @RequestParam String cardCompanyCode) {
+
+        Integer userId = principal.getUser().getUserId();
 
         String connectedId = codefService.createConnectedAccount(userId, request, cardCompanyCode);
         return ResponseEntity.ok(BaseResponse.onSuccess(ResponseCode.SUCCESS, connectedId));
@@ -54,9 +58,10 @@ public class CodefController {
     // 보유 카드 동기화
     @PostMapping("/sync-cards")
     public ResponseEntity<BaseResponse<Void>> syncUserCards(
-            @AuthenticationPrincipal Integer userId,
+            @AuthenticationPrincipal CustomOAuth2User principal,
             @RequestParam String cardCompanyCode) {
 
+        Integer userId = principal.getUser().getUserId();
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ResponseCode.USER_NOT_FOUND));
 
@@ -71,10 +76,11 @@ public class CodefController {
     // 카드 승인내역 동기화
     @PostMapping("/sync-transactions")
     public ResponseEntity<BaseResponse<Void>> syncCardTransactions(
-            @AuthenticationPrincipal Integer userId,
+            @AuthenticationPrincipal CustomOAuth2User principal,
             @RequestParam int year,
             @RequestParam int month
     ) {
+        Integer userId = principal.getUser().getUserId();
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ResponseCode.USER_NOT_FOUND));
 
