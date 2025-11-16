@@ -1,8 +1,10 @@
 package capstone.cardway.domain.partner.service;
 
+import capstone.cardway.domain.card.repository.UserCardRepository;
 import capstone.cardway.domain.partner.api.dto.req.PartnerKeywordSearchRequest;
 import capstone.cardway.domain.partner.api.dto.res.PartnerKeywordSearchResponse;
 import capstone.cardway.domain.partner.api.dto.res.PartnerResponse;
+import capstone.cardway.domain.user.domain.entity.UserCard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
@@ -84,4 +86,8 @@ public class PartnerService {
 
         return result;
     }
+
+//    public List<String> getCategoryNameByUser() {
+//        UserCard userCard = UserCardRepository.findByUserAndCard(UserId);
+//    }
 }
