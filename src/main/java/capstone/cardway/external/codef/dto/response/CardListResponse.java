@@ -37,6 +37,9 @@ public class CardListResponse {
 
         @JsonProperty("resCardNo")
         private String maskedCardNo;
+
+        @JsonProperty("resValidPeriod")
+        private String validPeriod;
     }
 
     @Getter

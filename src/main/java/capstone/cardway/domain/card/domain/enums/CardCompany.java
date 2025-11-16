@@ -9,16 +9,15 @@ import java.util.Arrays;
 @RequiredArgsConstructor
 public enum CardCompany {
     // CODEF 카드사 코드 기준
-    SHINHAN("0301", "신한카드"),
-    KOOKMIN("0302", "KB국민카드"),
-    HYUNDAI("0304", "현대카드"),
+    KOOKMIN("0301", "KB국민카드"),
+    HYUNDAI("0302", "현대카드"),
     SAMSUNG("0303", "삼성카드"),
-    LOTTE("0305", "롯데카드"),
-    WOORI("0308", "우리카드"),
-    HANA("0306", "하나카드"),
-    NH("0307", "NH농협카드"),
-    IBK("0309", "IBK기업은행"),
-    BC("0310", "BC카드");
+    NH("0304", "NH농협카드"),
+    BC("0305", "BC카드"),
+    SHINHAN("0306", "신한카드"),
+    WOORI("0309", "우리카드"),
+    LOTTE("0311", "롯데카드"),
+    HANA("0313", "하나카드");
 
     private final String code;
     private final String description;

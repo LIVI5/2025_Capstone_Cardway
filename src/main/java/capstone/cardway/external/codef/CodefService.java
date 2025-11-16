@@ -50,38 +50,29 @@ public class CodefService {
     private static final String CARD_LIST_PATH = "/v1/kr/card/p/account/card-list";
     private static final String TRANSACTION_LIST_PATH = "/v1/kr/card/p/approval/approval-list";
 
-    // 카드사 연결 및 connectedId 발급
+    // connectedId 발급
     @Transactional
-    public String createOrAddConnectedId(Integer userId, CreateConnectedIdRequest request, String cardCompanyCode) {
+    public String createConnectedAccount(Integer userId, CreateConnectedIdRequest request, String cardCompanyCode) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ResponseCode.USER_NOT_FOUND));
 
-        // 카드사 중복 체크
-        List<String> connectedCompanies = user.getConnectedCompany() == null ? new ArrayList<>() :
-                new ArrayList<>(Arrays.asList(user.getConnectedCompany().split(",")));
-
-        if (connectedCompanies.contains(cardCompanyCode)) {
-            log.info("User {} already connected to company {}", userId, cardCompanyCode);
-            return user.getConnectedId();
-        }
-
-        // CODEF 요청용 account 생성
         HashMap<String, Object> account = new HashMap<>();
+        account.put("countryCode", "KR");
+        account.put("businessType", "CD");
         account.put("organization", cardCompanyCode);
+        account.put("clientType", "P");
+        account.put("loginType", "1");
         account.put("id", request.getLoginId());
+
         try {
             account.put("password", easyCodefUtil.encryptRSA(request.getLoginPw(), easyCodef.getPublicKey()));
         } catch (Exception e) {
-            log.error("RSA encryption failed for user {}: {}", userId, e.getMessage());
             throw new BusinessException(ResponseCode.CODEF_API_ERROR, "비밀번호 암호화 실패");
         }
 
-        List<HashMap<String, Object>> accountList = new ArrayList<>();
-        accountList.add(account);
-
+        List<HashMap<String, Object>> accountList = List.of(account);
         HashMap<String, Object> params = new HashMap<>();
         params.put("accountList", accountList);
-        params.put("grantType", "password");
 
         boolean hasConnectedId = user.getConnectedId() != null && !user.getConnectedId().isEmpty();
         String apiPath = hasConnectedId ? ADD_ACCOUNT_PATH : CREATE_CONNECTED_ID_PATH;
@@ -92,44 +83,38 @@ public class CodefService {
 
         try {
             String response = easyCodef.requestProduct(apiPath, EasyCodefServiceType.DEMO, params);
-            ConnectedIdResponse responseDto = objectMapper.readValue(response, ConnectedIdResponse.class);
-
-            String connectedId = hasConnectedId ? user.getConnectedId() : responseDto.getData().getConnectedId();
+            ConnectedIdResponse parsedResponse = objectMapper.readValue(response, ConnectedIdResponse.class);
+            String connectedId = hasConnectedId ? user.getConnectedId() : parsedResponse.getData().getConnectedId();
 
             if (connectedId == null || connectedId.isEmpty()) {
                 throw new BusinessException(ResponseCode.CODEF_API_ERROR, "connectedId not found in response");
             }
 
-            // connectedId와 카드사 추가
             if (!hasConnectedId) {
-                user.setConnectedId(connectedId);
-                log.info("CODEF connectedId created for user {}: {}", userId, connectedId);
+                user.updateConnectedId(connectedId);
             }
 
-            if (!connectedCompanies.contains(cardCompanyCode)) {
-                connectedCompanies.add(cardCompanyCode);
-                user.setConnectedCompany(String.join(",", connectedCompanies));
-            }
-
+            user.addConnectedCompany(CardCompany.findByCode(cardCompanyCode));
             userRepository.save(user);
 
             return connectedId;
-
         } catch (Exception e) {
-            log.error("CODEF API request failed for user {}: {}", userId, e.getMessage(), e);
+            log.error("CODEF API request failed: {}", e.getMessage(), e);
             throw new BusinessException(ResponseCode.CODEF_API_ERROR, "CODEF 연결 실패");
         }
     }
 
+
     // 보유 카드 조회
     @Transactional
-    public void syncUserCards(Integer userId, String connectedId) {
+    public void syncUserCards(Integer userId, String connectedId, String cardCompanyCode) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ResponseCode.USER_NOT_FOUND));
 
         try {
             HashMap<String, Object> params = new HashMap<>();
-            params.put("id", connectedId);
+            params.put("connectedId", connectedId);
+            params.put("organization", cardCompanyCode);
 
             String jsonResponse = easyCodef.requestProduct(CARD_LIST_PATH, EasyCodefServiceType.DEMO, params);
             CardListResponse responseDto = objectMapper.readValue(jsonResponse, CardListResponse.class);
@@ -144,20 +129,20 @@ public class CodefService {
                 if (masterCard == null) continue;
 
                 userCardRepository.findByUserAndCard(user, masterCard)
-                        .ifPresentOrElse(
-                                existing -> log.info("이미 등록된 카드: {}", info.getName()),
-                                () -> {
-                                    String codefCardNo = info.getMaskedCardNo();
-                                    String lastFour = codefCardNo.substring(codefCardNo.length() - 4);
-                                    UserCard newUserCard = UserCard.builder()
-                                            .user(user)
-                                            .card(masterCard)
-                                            .codefCardNo(codefCardNo)
-                                            .lastFourDigits(lastFour)
-                                            .build();
-                                    userCardRepository.save(newUserCard);
-                                    log.info("새 카드 등록: {}", info.getName());
-                                });
+                    .ifPresentOrElse(
+                        existing -> log.info("이미 등록된 카드: {}", info.getName()),
+                        () -> {
+                            String codefCardNo = info.getMaskedCardNo();
+                            String lastFour = codefCardNo.substring(codefCardNo.length() - 4);
+                            UserCard newUserCard = UserCard.builder()
+                                    .user(user)
+                                    .card(masterCard)
+                                    .codefCardNo(codefCardNo)
+                                    .lastFourDigits(lastFour)
+                                    .build();
+                            userCardRepository.save(newUserCard);
+                            log.info("새 카드 등록: {}", info.getName());
+                        });
             }
         } catch (Exception e) {
             log.error("Failed to sync cards: {}", e.getMessage(), e);
@@ -199,6 +184,10 @@ public class CodefService {
                 if (!responseDto.isSuccess() || responseDto.getData().getTransactionList() == null) continue;
 
                 processAndSaveTransactions(responseDto.getData().getTransactionList(), cardMap);
+
+                log.info("[SYNC-CARD-TRANSACTIONS] cardNo={}, transactions={}",
+                        userCard.getCodefCardNo(),
+                        responseDto.getData().getTransactionList());
             } catch (Exception e) {
                 log.error("Failed to sync transactions for card {}: {}", userCard.getCard().getCardName(), e.getMessage());
             }
