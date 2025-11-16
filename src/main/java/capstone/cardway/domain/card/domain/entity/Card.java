@@ -20,7 +20,6 @@ public class Card extends BaseEntity {
     @Column(name = "card_id")
     private Long cardId;
 
-    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private CardCompany cardCompany; // 카드사 (Enum 타입)
 
