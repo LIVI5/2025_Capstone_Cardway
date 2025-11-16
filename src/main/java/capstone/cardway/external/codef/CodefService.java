@@ -129,19 +129,6 @@ public class CodefService {
 
             CardListResponse.ResData info = responseDto.getData();
 
-//            CardCompany companyEnum = CardCompany.findByCode(cardCompanyCode);
-//            if (companyEnum == null)  {
-//                log.warn("Unknown card company: {}", info.getCompany());
-//                return;
-//            }
-//
-//
-//            CardCompany companyEnum = CardCompany.getByCode(cardCompanyCode);
-//            log.info("카드사: " + companyEnum);
-
-
-
-            log.info("카드 이름" + info.getName());
             Card masterCard = cardRepository.findByCardName(info.getName()).orElse(null);
             if (masterCard == null) {
                 log.warn("Master card not found for name: {}", info.getName());
