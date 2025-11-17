@@ -1,5 +1,6 @@
 package capstone.cardway.domain.partner.api.dto.req;
 
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -7,8 +8,8 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-public class PartnerKeywordSearchRequest {
+@AllArgsConstructor
+public class PartnerSearchRequest {
     private Double x;
-
     private Double y;
 }
