@@ -16,7 +16,7 @@ import java.util.List;
 public class CardListResponse {
 
     @JsonProperty("data")
-    private ResData data;
+    private List<ResData> data;
 
     @JsonProperty("result")
     private Result result;

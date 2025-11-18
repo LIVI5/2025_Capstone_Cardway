@@ -31,7 +31,7 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/", "/oauth2/**", "/login/oauth2/**", "/api/auth/**", "/api/codef/**").permitAll()
+                        .requestMatchers("/", "/oauth2/**", "/login/oauth2/**", "/api/auth/**", "/api/codef/**", "/error").permitAll()
                         .requestMatchers("/api/v1/**").authenticated()
                         .anyRequest().authenticated())
 
