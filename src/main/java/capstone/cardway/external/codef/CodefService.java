@@ -1,7 +1,7 @@
 package capstone.cardway.external.codef;
 
 
-import capstone.cardway.domain.card.domain.CardTransaction;
+import capstone.cardway.domain.card.domain.entity.CardTransaction;
 import capstone.cardway.domain.card.domain.entity.Card;
 import capstone.cardway.domain.card.domain.enums.CardCompany;
 import capstone.cardway.domain.card.repository.CardRepository;
