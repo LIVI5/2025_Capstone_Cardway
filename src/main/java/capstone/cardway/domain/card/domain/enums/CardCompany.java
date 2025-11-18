@@ -1,4 +1,4 @@
-package capstone.cardway.domain.card.domain;
+package capstone.cardway.domain.card.domain.enums;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +37,7 @@ public enum CardCompany {
                 .findFirst()
                 .orElse(null);
     }
+
 
 }
 

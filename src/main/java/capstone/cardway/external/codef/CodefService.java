@@ -1,13 +1,14 @@
 package capstone.cardway.external.codef;
 
-import capstone.cardway.domain.card.domain.Card;
-import capstone.cardway.domain.card.domain.CardCompany;
+
 import capstone.cardway.domain.card.domain.CardTransaction;
+import capstone.cardway.domain.card.domain.entity.Card;
+import capstone.cardway.domain.card.domain.enums.CardCompany;
 import capstone.cardway.domain.card.repository.CardRepository;
 import capstone.cardway.domain.card.repository.CardTransactionRepository;
 import capstone.cardway.domain.card.repository.UserCardRepository;
-import capstone.cardway.domain.user.domain.User;
-import capstone.cardway.domain.user.domain.UserCard;
+import capstone.cardway.domain.user.domain.entity.User;
+import capstone.cardway.domain.user.domain.entity.UserCard;
 import capstone.cardway.domain.user.repository.UserRepository;
 import capstone.cardway.external.codef.dto.request.CreateConnectedIdRequest;
 import capstone.cardway.external.codef.dto.response.CardListResponse;
@@ -116,38 +117,47 @@ public class CodefService {
             params.put("organization", cardCompanyCode);
 
             String jsonResponse = easyCodef.requestProduct(CARD_LIST_PATH, EasyCodefServiceType.DEMO, params);
+            log.info("Card List Response: {}", jsonResponse);
+
             CardListResponse responseDto = objectMapper.readValue(jsonResponse, CardListResponse.class);
+            log.info("Parsed Card List Response: {}", responseDto);
 
-            if (!responseDto.isSuccess() || responseDto.getData().getCardList() == null) return;
-
-            for (CardListResponse.CardInfo info : responseDto.getData().getCardList()) {
-                CardCompany companyEnum = CardCompany.findByDescription(info.getCompany());
-                if (companyEnum == null) continue;
-
-                Card masterCard = cardRepository.findByCardCompanyAndCardName(companyEnum, info.getName()).orElse(null);
-                if (masterCard == null) continue;
-
-                userCardRepository.findByUserAndCard(user, masterCard)
-                    .ifPresentOrElse(
-                        existing -> log.info("이미 등록된 카드: {}", info.getName()),
-                        () -> {
-                            String codefCardNo = info.getMaskedCardNo();
-                            String lastFour = codefCardNo.substring(codefCardNo.length() - 4);
-                            UserCard newUserCard = UserCard.builder()
-                                    .user(user)
-                                    .card(masterCard)
-                                    .codefCardNo(codefCardNo)
-                                    .lastFourDigits(lastFour)
-                                    .build();
-                            userCardRepository.save(newUserCard);
-                            log.info("새 카드 등록: {}", info.getName());
-                        });
+            if (!responseDto.isSuccess() || responseDto.getData() == null) {
+                log.warn("No card found or API call unsuccessful");
+                return;
             }
+
+            CardListResponse.ResData info = responseDto.getData();
+
+            Card masterCard = cardRepository.findByCardName(info.getName()).orElse(null);
+            if (masterCard == null) {
+                log.warn("Master card not found for name: {}", info.getName());
+                return;
+            }
+            log.info("Master Card found: {}", masterCard.getCardName());
+
+            userCardRepository.findByUserAndCard(user, masterCard)
+                    .ifPresentOrElse(
+                            existing -> log.info("이미 등록된 카드: {}", info.getName()),
+                            () -> {
+                                String codefCardNo = info.getMaskedCardNo();
+                                String lastFour = codefCardNo.substring(codefCardNo.length() - 4);
+                                UserCard newUserCard = UserCard.builder()
+                                        .user(user)
+                                        .card(masterCard)
+                                        .codefCardNo(codefCardNo)
+                                        .lastFourDigits(lastFour)
+                                        .build();
+                                userCardRepository.save(newUserCard);
+                                log.info("새 카드 등록: {}", info.getName());
+                            });
+
         } catch (Exception e) {
-            log.error("Failed to sync cards: {}", e.getMessage(), e);
+            log.error("Failed to sync card: {}", e.getMessage(), e);
             throw new BusinessException(ResponseCode.CODEF_API_ERROR, "보유 카드 동기화 실패");
         }
     }
+
 
     // 카드 승인내역 조회
     @Transactional

@@ -4,42 +4,59 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
+@ToString
 public class CardListResponse {
 
-    // CODEF 공통 응답 필드인 'data' 부분을 매핑하기 위한 외부 클래스
     @JsonProperty("data")
     private ResData data;
 
-    // CODEF 공통 응답 필드
     @JsonProperty("result")
     private Result result;
 
-    @Getter
-    public static class ResData {
-        // 실제 카드 목록 리스트
-        @JsonProperty("resCardList")
-        private List<CardInfo> cardList;
+    public boolean isSuccess() {
+        return "CF-00000".equals(this.result.getCode());
     }
 
     @Getter
-    public static class CardInfo {
+    public static class ResData {
+        // 단건 카드 객체
+        @JsonProperty("resCardNo")
+        private String maskedCardNo;
+
         @JsonProperty("resCardCo")
         private String company;
 
         @JsonProperty("resCardName")
         private String name;
 
-        @JsonProperty("resCardNo")
-        private String maskedCardNo;
-
         @JsonProperty("resValidPeriod")
         private String validPeriod;
+
+        @JsonProperty("resIssueDate")
+        private String issueDate;
+
+        @JsonProperty("resCardType")
+        private String cardType;
+
+        @JsonProperty("resTrafficYN")
+        private String trafficYN;
+
+        @JsonProperty("resSleepYN")
+        private String sleepYN;
+
+        @JsonProperty("resState")
+        private String state;
+
+        @JsonProperty("resImageLink")
+        private String imageLink;
     }
 
     @Getter
@@ -49,10 +66,5 @@ public class CardListResponse {
 
         @JsonProperty("message")
         private String message;
-    }
-
-    public boolean isSuccess() {
-        // "CF-00000" 이면 성공
-        return "CF-00000".equals(this.result.getCode());
     }
 }

@@ -1,5 +1,6 @@
 package capstone.cardway.external.jwt;
 
+import capstone.cardway.domain.user.domain.entity.User;
 import capstone.cardway.external.oauth.CustomOAuth2User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -51,7 +52,7 @@ public class JwtTokenProvider {
 
         Integer userId = Integer.parseInt(claims.getSubject());
         CustomOAuth2User customOAuth2User = new CustomOAuth2User(
-                capstone.cardway.domain.user.domain.User.builder().userId(userId).build(),
+                User.builder().userId(userId).build(),
                 Collections.emptyMap()
         );
 

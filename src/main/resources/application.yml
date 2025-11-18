@@ -1,9 +1,11 @@
 spring:
   application:
     name: cardway
+  config:
+    import: optional:file:.env[.properties]
 
   datasource:
-    url: jdbc:mysql://localhost:3306/cardway?serverTimezone=UTC&characterEncoding=UTF-8
+    url: jdbc:mysql://localhost:3307/cardway?serverTimezone=UTC&characterEncoding=UTF-8
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -11,7 +13,7 @@ spring:
   jpa:
     hibernate:
       # 추후에 update로 변경
-      ddl-auto: create
+      ddl-auto: update
     properties:
       hibernate:
         format_sql: true
@@ -76,3 +78,8 @@ app:
 logging:
   level:
     org.springframework.security: DEBUG
+
+kakao:
+  map:
+    api-key: ${KAKAO_MAP_API_KEY}
+    api-url: ${KAKAO_MAP_API_URL}

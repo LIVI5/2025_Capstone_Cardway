@@ -1,8 +1,8 @@
 package capstone.cardway.domain.card.repository;
 
-import capstone.cardway.domain.card.domain.Card;
-import capstone.cardway.domain.user.domain.User;
-import capstone.cardway.domain.user.domain.UserCard;
+import capstone.cardway.domain.card.domain.entity.Card;
+import capstone.cardway.domain.user.domain.entity.User;
+import capstone.cardway.domain.user.domain.entity.UserCard;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;

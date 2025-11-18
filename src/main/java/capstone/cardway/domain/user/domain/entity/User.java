@@ -1,6 +1,6 @@
-package capstone.cardway.domain.user.domain;
+package capstone.cardway.domain.user.domain.entity;
 
-import capstone.cardway.domain.card.domain.CardCompany;
+import capstone.cardway.domain.card.domain.enums.CardCompany;
 import capstone.cardway.external.oauth.OAuthProvider;
 import capstone.cardway.global.entity.BaseEntity;
 import jakarta.persistence.*;
