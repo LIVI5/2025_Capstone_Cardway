@@ -65,8 +65,10 @@ public class CodefService {
         account.put("id", request.getLoginId());
 
         try {
+            log.info("codef 연결");
             account.put("password", easyCodefUtil.encryptRSA(request.getLoginPw(), easyCodef.getPublicKey()));
         } catch (Exception e) {
+            log.error("Password encryption failed: {}", e.getMessage(), e);
             throw new BusinessException(ResponseCode.CODEF_API_ERROR, "비밀번호 암호화 실패");
         }
 
@@ -82,6 +84,7 @@ public class CodefService {
         }
 
         try {
+            log.info("CODEF API request to {} with params: {}", apiPath, params);
             String response = easyCodef.requestProduct(apiPath, EasyCodefServiceType.DEMO, params);
             ConnectedIdResponse parsedResponse = objectMapper.readValue(response, ConnectedIdResponse.class);
             String connectedId = hasConnectedId ? user.getConnectedId() : parsedResponse.getData().getConnectedId();
@@ -119,38 +122,72 @@ public class CodefService {
             String jsonResponse = easyCodef.requestProduct(CARD_LIST_PATH, EasyCodefServiceType.DEMO, params);
             log.info("Card List Response: {}", jsonResponse);
 
+
             CardListResponse responseDto = objectMapper.readValue(jsonResponse, CardListResponse.class);
             log.info("Parsed Card List Response: {}", responseDto);
 
-            if (!responseDto.isSuccess() || responseDto.getData() == null) {
+            if (!responseDto.isSuccess() || responseDto.getData() == null || responseDto.getData().isEmpty()) {
                 log.warn("No card found or API call unsuccessful");
                 return;
             }
 
-            CardListResponse.ResData info = responseDto.getData();
+//            CardListResponse.ResData info = responseDto.getData();
+//
+//            Card masterCard = cardRepository.findByCardName(info.getName()).orElse(null);
+//            if (masterCard == null) {
+//                log.warn("Master card not found for name: {}", info.getName());
+//                return;
+//            }
+//            log.info("Master Card found: {}", masterCard.getCardName());
+//
+//            userCardRepository.findByUserAndCard(user, masterCard)
+//                    .ifPresentOrElse(
+//                            existing -> log.info("이미 등록된 카드: {}", info.getName()),
+//                            () -> {
+//                                String codefCardNo = info.getMaskedCardNo();
+//                                String lastFour = codefCardNo.substring(codefCardNo.length() - 4);
+//                                UserCard newUserCard = UserCard.builder()
+//                                        .user(user)
+//                                        .card(masterCard)
+//                                        .codefCardNo(codefCardNo)
+//                                        .lastFourDigits(lastFour)
+//                                        .build();
+//                                userCardRepository.save(newUserCard);
+//                                log.info("새 카드 등록: {}", info.getName());
+//                            });
 
-            Card masterCard = cardRepository.findByCardName(info.getName()).orElse(null);
-            if (masterCard == null) {
-                log.warn("Master card not found for name: {}", info.getName());
-                return;
+            for (CardListResponse.ResData info : responseDto.getData()) {
+                Card masterCard = cardRepository.findByCardName(info.getName()).orElse(null);
+                if (masterCard == null) {
+                    log.warn("Master card not found for name: {}", info.getName());
+                    // 마스터 카드가 없으면 이 카드는 건너뛰고 다음 카드 처리
+                    continue;
+                }
+                log.info("Master Card found: {}", masterCard.getCardName());
+
+                userCardRepository.findByUserAndCard(user, masterCard)
+                        .ifPresentOrElse(
+                                existing -> log.info("이미 등록된 카드: {}", info.getName()),
+                                () -> {
+                                    String codefCardNo = info.getMaskedCardNo();
+
+                                    // 카드번호가 4자리 미만인 경우 예외 방지
+                                    if (codefCardNo == null || codefCardNo.length() < 4) {
+                                        log.warn("Invalid or too short maskedCardNo for card {}: {}", info.getName(), codefCardNo);
+                                        return; // 람다의 return (다음 카드로 넘어감)
+                                    }
+
+                                    String lastFour = codefCardNo.substring(codefCardNo.length() - 4);
+                                    UserCard newUserCard = UserCard.builder()
+                                            .user(user)
+                                            .card(masterCard)
+                                            .codefCardNo(codefCardNo)
+                                            .lastFourDigits(lastFour)
+                                            .build();
+                                    userCardRepository.save(newUserCard);
+                                    log.info("새 카드 등록: {}", info.getName());
+                                });
             }
-            log.info("Master Card found: {}", masterCard.getCardName());
-
-            userCardRepository.findByUserAndCard(user, masterCard)
-                    .ifPresentOrElse(
-                            existing -> log.info("이미 등록된 카드: {}", info.getName()),
-                            () -> {
-                                String codefCardNo = info.getMaskedCardNo();
-                                String lastFour = codefCardNo.substring(codefCardNo.length() - 4);
-                                UserCard newUserCard = UserCard.builder()
-                                        .user(user)
-                                        .card(masterCard)
-                                        .codefCardNo(codefCardNo)
-                                        .lastFourDigits(lastFour)
-                                        .build();
-                                userCardRepository.save(newUserCard);
-                                log.info("새 카드 등록: {}", info.getName());
-                            });
 
         } catch (Exception e) {
             log.error("Failed to sync card: {}", e.getMessage(), e);
