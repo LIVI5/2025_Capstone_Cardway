@@ -48,7 +48,7 @@ public class CodefService {
     private static final String CREATE_CONNECTED_ID_PATH = "/v1/account/create";
     private static final String ADD_ACCOUNT_PATH = "/v1/account/add";
     private static final String CARD_LIST_PATH = "/v1/kr/card/p/account/card-list";
-    private static final String TRANSACTION_LIST_PATH = "/v1/kr/card/p/approval/approval-list";
+    private static final String TRANSACTION_LIST_PATH = "/v1/kr/card/p/account/approval-list";
 
     // connectedId 발급
     @Transactional
@@ -131,31 +131,6 @@ public class CodefService {
                 return;
             }
 
-//            CardListResponse.ResData info = responseDto.getData();
-//
-//            Card masterCard = cardRepository.findByCardName(info.getName()).orElse(null);
-//            if (masterCard == null) {
-//                log.warn("Master card not found for name: {}", info.getName());
-//                return;
-//            }
-//            log.info("Master Card found: {}", masterCard.getCardName());
-//
-//            userCardRepository.findByUserAndCard(user, masterCard)
-//                    .ifPresentOrElse(
-//                            existing -> log.info("이미 등록된 카드: {}", info.getName()),
-//                            () -> {
-//                                String codefCardNo = info.getMaskedCardNo();
-//                                String lastFour = codefCardNo.substring(codefCardNo.length() - 4);
-//                                UserCard newUserCard = UserCard.builder()
-//                                        .user(user)
-//                                        .card(masterCard)
-//                                        .codefCardNo(codefCardNo)
-//                                        .lastFourDigits(lastFour)
-//                                        .build();
-//                                userCardRepository.save(newUserCard);
-//                                log.info("새 카드 등록: {}", info.getName());
-//                            });
-
             for (CardListResponse.ResData info : responseDto.getData()) {
                 Card masterCard = cardRepository.findByCardName(info.getName()).orElse(null);
                 if (masterCard == null) {
@@ -183,6 +158,7 @@ public class CodefService {
                                             .card(masterCard)
                                             .codefCardNo(codefCardNo)
                                             .lastFourDigits(lastFour)
+                                            .cardCompanyCode(cardCompanyCode)
                                             .build();
                                     userCardRepository.save(newUserCard);
                                     log.info("새 카드 등록: {}", info.getName());
@@ -202,68 +178,131 @@ public class CodefService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ResponseCode.USER_NOT_FOUND));
 
-        List<UserCard> userCards = user.getUserCards();
-        if (userCards.isEmpty()) return;
+        // 연결된 카드사 목록 (User 엔티티에서 가져옴)
+        List<CardCompany> connectedCompanies = user.getConnectedCompanyList();
+        log.info("[SYNC] Connected Companies Count: {}", connectedCompanies.size());
+        if (connectedCompanies.isEmpty()) return;
 
-        Map<String, UserCard> cardMap = userCards.stream()
-                .filter(c -> c.getCodefCardNo() != null)
-                .collect(Collectors.toMap(UserCard::getCodefCardNo, c -> c));
+        // 사용자 카드 맵 (거래 내역 저장 시 사용)
+        List<UserCard> userCards = user.getUserCards();
+        Map<String, UserCard> cardMapByLast4 = userCards.stream()
+                .filter(c -> c.getCodefCardNo() != null && c.getLastFourDigits() != null)
+                .collect(Collectors.toMap(UserCard::getLastFourDigits, c -> c));
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMdd");
         String start = startDate.format(formatter);
         String end = endDate.format(formatter);
 
-        for (UserCard userCard : userCards) {
+        log.info("[SYNC] Date: {} ~ {}", start, end);
+
+        // 연결된 각 카드사별로 거래 내역 조회
+        for (CardCompany company : connectedCompanies) {
+            log.info("[SYNC] Starting sync for company: {}", company);
+
             HashMap<String, Object> params = new HashMap<>();
-            params.put("organization", userCard.getCard().getCardCompany().getCode());
-            params.put("cardNo", userCard.getCodefCardNo());
+            params.put("organization", company.getCode()); // 카드사 코드를 organization으로 사용
+            params.put("connectedId", connectedId);
             params.put("startDate", start);
             params.put("endDate", end);
             params.put("orderBy", "0");
-            params.put("inquiryType", "1");
+            params.put("inquiryType", "1"); // connectedId 사용 시 전체 조회
             params.put("memberStoreInfoType", "1");
 
             try {
                 String response = easyCodef.requestProduct(TRANSACTION_LIST_PATH, EasyCodefServiceType.DEMO, params);
+                log.info("[SYNC] response: {}", response);
+
+                // DTO 변경사항 반영: responseDto.getData()가 List<TransactionInfo>를 반환함
                 TransactionListResponse responseDto = objectMapper.readValue(response, TransactionListResponse.class);
 
-                if (!responseDto.isSuccess() || responseDto.getData().getTransactionList() == null) continue;
+                // Codef 응답 성공 확인 및 데이터 유효성 검사
+                if (!responseDto.isSuccess() || responseDto.getData() == null) {
+                    log.warn("[SYNC] API call failed for {}: Code={}, Message={}",
+                            company,
+                            responseDto.getResult().getCode(),
+                            responseDto.getResult().getMessage());
+                    continue;
+                }
 
-                processAndSaveTransactions(responseDto.getData().getTransactionList(), cardMap);
+                processAndSaveTransactions(responseDto.getData(), cardMapByLast4);
 
-                log.info("[SYNC-CARD-TRANSACTIONS] cardNo={}, transactions={}",
-                        userCard.getCodefCardNo(),
-                        responseDto.getData().getTransactionList());
+                log.info("[SYNC-CARD-TRANSACTIONS] {} transactions processed for {}",
+                        responseDto.getData().size(),
+                        company);
+
             } catch (Exception e) {
-                log.error("Failed to sync transactions for card {}: {}", userCard.getCard().getCardName(), e.getMessage());
+                log.error("Failed to sync transactions for company {}", company, e);
             }
         }
     }
 
     private void processAndSaveTransactions(List<TransactionListResponse.TransactionInfo> transactions,
-                                            Map<String, UserCard> cardMap) {
+                                            Map<String, UserCard> cardMapByLast4) {
+        log.info("[PROCESS] 거래 처리 시작: 총 {}건", transactions.size());
+
         DateTimeFormatter dtf = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+        int savedCount = 0;
+        int skippedCount = 0;
 
         for (TransactionListResponse.TransactionInfo info : transactions) {
-            UserCard parentCard = cardMap.get(info.getResCardNo());
-            if (parentCard == null) continue;
+            log.debug("[PROCESS] 거래 정보: resCardNo={}, date={}, time={}, amount={}, storeName={}",
+                    info.getResCardNo(),
+                    info.getDate(),
+                    info.getTime(),
+                    info.getAmount(),
+                    info.getStoreName());
 
-            LocalDateTime approvedAt = LocalDateTime.parse(info.getDate() + info.getTime(), dtf);
-            BigDecimal amount = new BigDecimal(info.getAmount());
+            String rawCodefCardNo = info.getResCardNo(); // 예: 511845******2328
 
-            boolean exists = cardTransactionRepository.existsByUserCardAndApprovedAtAndAmountAndStoreNameAndStoreType(
-                    parentCard, approvedAt, amount, info.getStoreName(), info.getStoreType());
+            // ************** 수정된 부분: 뒷 4자리 추출 및 매칭 **************
+            if (rawCodefCardNo == null || rawCodefCardNo.length() < 4) {
+                log.warn("[PROCESS] Codef 응답 카드번호 형식 오류: {}", rawCodefCardNo);
+                skippedCount++;
+                continue;
+            }
 
-            if (!exists) {
-                CardTransaction transaction = CardTransaction.builder()
-                        .userCard(parentCard)
-                        .approvedAt(approvedAt)
-                        .amount(amount)
-                        .storeName(info.getStoreName())
-                        .storeType(info.getStoreType())
-                        .build();
-                cardTransactionRepository.save(transaction);
+            String lastFourDigits = rawCodefCardNo.substring(rawCodefCardNo.length() - 4);
+
+            UserCard parentCard = cardMapByLast4.get(lastFourDigits);
+
+            if (parentCard == null) {
+                log.warn("[PROCESS] 카드 매칭 실패: resCardNo={}, 등록된 카드번호 목록={}",
+                        info.getResCardNo(),
+                        cardMapByLast4.keySet());
+                skippedCount++;
+                continue;
+            }
+
+            try {
+                LocalDateTime approvedAt = LocalDateTime.parse(info.getDate() + info.getTime(), dtf);
+                BigDecimal amount = new BigDecimal(info.getAmount());
+
+                boolean exists = cardTransactionRepository.existsByUserCardAndApprovedAtAndAmountAndStoreNameAndStoreType(
+                        parentCard, approvedAt, amount, info.getStoreName(), info.getStoreType());
+
+                if (exists) {
+                    log.debug("[PROCESS] 이미 존재하는 거래: {}", info.getStoreName());
+                    skippedCount++;
+                } else {
+                    CardTransaction transaction = CardTransaction.builder()
+                            .userCard(parentCard)
+                            .approvedAt(approvedAt)
+                            .amount(amount)
+                            .storeName(info.getStoreName())
+                            .storeType(info.getStoreType())
+                            .build();
+                    cardTransactionRepository.save(transaction);
+                    savedCount++;
+                    log.debug("[PROCESS] 거래 저장 완료: storeName={}, amount={}", info.getStoreName(), amount);
+                }
+            } catch (Exception e) {
+                log.error("[PROCESS] 거래 처리 중 오류: storeName={}, error={}",
+                        info.getStoreName(),
+                        e.getMessage(), e);
+                skippedCount++;
             }
         }
+
+        log.info("[PROCESS] 거래 처리 완료: 저장={}건, 스킵={}건", savedCount, skippedCount);
     }
 }

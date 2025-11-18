@@ -18,7 +18,7 @@ public class MyCardResponse {
 
     private String cardName;
     private String company;
-    private String last4Digits;
+    private String lastFourDigits;
     private List<String> partners;
 
     public static MyCardResponse from(UserCard userCard) {
