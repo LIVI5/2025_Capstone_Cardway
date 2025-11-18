@@ -41,5 +41,4 @@ public class CardController {
         CardDetailResponse response = cardService.getCardDetail(cardId);
         return ResponseEntity.ok(BaseResponse.onSuccess(ResponseCode.SUCCESS, response));
     }
-
 }
