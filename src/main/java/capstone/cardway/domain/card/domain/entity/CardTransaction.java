@@ -1,4 +1,4 @@
-package capstone.cardway.domain.card.domain;
+package capstone.cardway.domain.card.domain.entity;
 
 import capstone.cardway.domain.user.domain.entity.UserCard;
 import capstone.cardway.global.entity.BaseEntity;

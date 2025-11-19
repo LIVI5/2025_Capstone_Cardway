@@ -3,30 +3,23 @@ package capstone.cardway.external.codef.dto.response;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-
 import java.util.List;
 
 @Getter
 @NoArgsConstructor
 public class TransactionListResponse {
     @JsonProperty("data")
-    private ResData data;
+    private List<TransactionInfo> data;
 
     @JsonProperty("result")
     private Result result;
 
     @Getter
-    public static class ResData {
-        @JsonProperty("resCardTranList")
-        private List<TransactionInfo> transactionList;
-    }
-
-    @Getter
     public static class TransactionInfo {
-        @JsonProperty("resDate")
+        @JsonProperty("resUsedDate") // 실제 응답 필드 이름 사용
         private String date; // 승인일자
 
-        @JsonProperty("resTime")
+        @JsonProperty("resUsedTime") // 실제 응답 필드 이름 사용
         private String time; // 승인시각
 
         @JsonProperty("resMemberStoreName")
@@ -38,7 +31,7 @@ public class TransactionListResponse {
         @JsonProperty("resMemberStoreType")
         private String storeType; // 가맹점업종
 
-        @JsonProperty("resCardNo")
+        @JsonProperty("resCardNo1")
         private String resCardNo; // 카드번호
     }
 
@@ -52,5 +45,9 @@ public class TransactionListResponse {
 
     public boolean isSuccess() {
         return "CF-00000".equals(this.result.getCode());
+    }
+
+    public List<TransactionInfo> getTransactionList() {
+        return this.data;
     }
 }

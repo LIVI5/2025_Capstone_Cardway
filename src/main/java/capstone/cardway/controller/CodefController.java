@@ -20,7 +20,7 @@ import java.time.YearMonth;
 @Slf4j
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/v1/codef")
+@RequestMapping("/api/codef")
 public class CodefController {
 
     private final CodefService codefService;

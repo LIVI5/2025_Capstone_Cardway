@@ -35,7 +35,7 @@ public class UserCard extends BaseEntity {
     @JoinColumn(name = "card_id", nullable = false)
     private Card card;
 
-    @Column(length = 4)
+    @Column(name = "last4_digit", length = 4)
     private String lastFourDigits;
 
     // 승인내역 조회에 사용
@@ -44,4 +44,7 @@ public class UserCard extends BaseEntity {
 
     @Column
     private boolean isMain;
+
+    @Column(name = "card_company_code", nullable = false)  // 추가
+    private String cardCompanyCode;
 }

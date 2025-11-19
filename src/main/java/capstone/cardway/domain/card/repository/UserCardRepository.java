@@ -16,6 +16,7 @@ public interface UserCardRepository extends JpaRepository<UserCard, Long> {
 
     List<UserCard> findAllByUser(User user);
 
+
     Optional<UserCard> findByUserAndIsMainTrue(User user);
 
     Optional<UserCard> findByUserCardIdAndUser_UserId(Long userCardId, Long userId);
