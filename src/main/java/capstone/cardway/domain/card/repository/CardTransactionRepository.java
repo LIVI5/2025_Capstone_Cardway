@@ -1,6 +1,6 @@
 package capstone.cardway.domain.card.repository;
 
-import capstone.cardway.domain.card.domain.CardTransaction;
+import capstone.cardway.domain.card.domain.entity.CardTransaction;
 import capstone.cardway.domain.user.domain.entity.UserCard;
 import org.springframework.data.jpa.repository.JpaRepository;
 

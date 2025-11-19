@@ -11,4 +11,6 @@ import java.util.Optional;
 public interface UserCardRepository extends JpaRepository<UserCard, Long> {
     Optional<UserCard> findByUserAndCard(User user, Card card);
     List<UserCard> findAllByUser(User user);
+
+    List<UserCard> findByUser(User user);
 }

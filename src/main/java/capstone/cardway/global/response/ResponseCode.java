@@ -15,6 +15,7 @@ public enum ResponseCode {
 
     // USER
     USER_NOT_FOUND("USR-001", HttpStatus.NOT_FOUND, "User not found"),
+    CARD_NOT_FOUND("USR-002", HttpStatus.NOT_FOUND, "Card not found"),
 
     // CODEF
     CODEF_CONNECTED_ID_NOT_FOUND("CDF-001", HttpStatus.NOT_FOUND, "CODEF ConnectedID가 등록되지 않은 사용자입니다. 본인인증이 필요합니다."),
