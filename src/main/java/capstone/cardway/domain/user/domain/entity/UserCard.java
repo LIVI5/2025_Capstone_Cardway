@@ -5,6 +5,7 @@ import capstone.cardway.global.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.*;
 
+@Setter
 @Entity
 @Getter
 @Builder
