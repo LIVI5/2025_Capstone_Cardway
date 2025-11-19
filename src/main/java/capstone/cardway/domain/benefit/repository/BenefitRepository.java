@@ -2,6 +2,7 @@ package capstone.cardway.domain.benefit.repository;
 
 import capstone.cardway.domain.benefit.domain.dto.UserBenefitDto;
 import capstone.cardway.domain.benefit.domain.entity.Benefit;
+import capstone.cardway.domain.card.domain.entity.Card;
 import capstone.cardway.domain.user.domain.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -16,4 +17,6 @@ public interface BenefitRepository extends JpaRepository<Benefit, Long>{
             "    SELECT uc.card FROM UserCard uc WHERE uc.user = :user" +
             ")")
     List<UserBenefitDto> findBenefitsByUserId(@Param("user")User user);
+
+    Benefit findByCard(@Param("card")Card card);
 }

@@ -20,6 +20,7 @@ public class PartnerSearchResponse {
     @Getter
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public static class Document {
+        private String addressName;
         private String categoryName;
         private String placeName;
         private String roadAddressName;

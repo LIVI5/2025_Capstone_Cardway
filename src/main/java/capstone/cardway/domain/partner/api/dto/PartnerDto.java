@@ -9,4 +9,5 @@ import lombok.*;
 @AllArgsConstructor
 public class PartnerDto {
     private String partnerName;
+    private String categoryCode;
 }

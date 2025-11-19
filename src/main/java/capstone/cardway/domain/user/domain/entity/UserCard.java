@@ -40,4 +40,7 @@ public class UserCard extends BaseEntity {
     // 승인내역 조회에 사용
     @Column(nullable = false)
     private String codefCardNo;
+
+    @Column
+    private boolean isMain;
 }
