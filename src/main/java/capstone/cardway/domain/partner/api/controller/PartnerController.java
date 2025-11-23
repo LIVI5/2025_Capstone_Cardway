@@ -1,6 +1,7 @@
 package capstone.cardway.domain.partner.api.controller;
 
 import capstone.cardway.domain.benefit.domain.dto.CardBenefitDto;
+import capstone.cardway.domain.benefit.domain.dto.FinalCardBenefitDto;
 import capstone.cardway.domain.benefit.service.BenefitService;
 import capstone.cardway.domain.partner.api.dto.PartnerDto;
 import capstone.cardway.domain.partner.api.dto.req.PartnerSearchRequest;
@@ -42,7 +43,7 @@ public class PartnerController {
     }
 
     @GetMapping("/partners/{categoryCode}")
-    public ResponseEntity<List<CardBenefitDto>> getCardBenefitsByCategoryCode(
+    public ResponseEntity<List<FinalCardBenefitDto>> getCardBenefitsByCategoryCode(
             @AuthenticationPrincipal CustomOAuth2User principal,
             @PathVariable String categoryCode) {
 
@@ -51,7 +52,7 @@ public class PartnerController {
 
         log.info("API 호출: 카테고리 혜택 조회. User ID: {}, Category Code: {}", userId, categoryCode);
 
-        List<CardBenefitDto> benefits = benefitService.getBenefitsForKakaoMapClick(
+        List<FinalCardBenefitDto> benefits = benefitService.getBenefitsForKakaoMapClick(
                 userId,
                 categoryCode
         );
