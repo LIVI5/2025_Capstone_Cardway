@@ -71,7 +71,17 @@ public class PartnerService {
                 .orElseThrow(()-> new IllegalArgumentException("Main Card not found"));
         log.info("메인 카드 연결");
 
-        Benefit benefit = benefitRepository.findByCard(mainCard.getCard());
+        List<Benefit> benefits = benefitRepository.findAllByCard(mainCard.getCard());
+        if (benefits.isEmpty()) {
+            log.warn("메인 카드({})에 대한 혜택 정보가 없습니다.", mainCard.getCard().getCardName());
+            return Collections.emptyList();
+        }
+
+        Map<String, List<String>> benefitMap = benefits.stream()
+                .collect(Collectors.groupingBy(
+                        benefit -> benefit.getCategory().getCategoryCode(), // Category 엔티티의 CategoryCode 사용
+                        Collectors.mapping(Benefit::getBenefitComment, Collectors.toList())
+                ));
 
         List<PartnerResponse> result = new ArrayList<>();
         HttpHeaders headers = new HttpHeaders();
@@ -82,6 +92,15 @@ public class PartnerService {
             String query = partnerDto.getPartnerName();
             String categoryCode = partnerDto.getCategoryCode();
             log.info("파트너 이름: {}", query);
+
+            List<String> benefitComments = benefitMap.getOrDefault(categoryCode, Collections.emptyList());
+
+            // 혜택이 없거나 매칭되지 않으면 이 파트너를 건너뛸 수 있습니다.
+            if (benefitComments.isEmpty()) {
+                log.debug("파트너 {} ({})에 대한 메인 카드 혜택이 매칭되지 않습니다.", query, categoryCode);
+                continue;
+            }
+
             UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(apiUrl)
                     .queryParam("query", query)
                     .queryParam("x", request.getX())   // longitude
@@ -100,13 +119,13 @@ public class PartnerService {
             PartnerSearchResponse response = responseEntity.getBody();
 
             if (response == null || response.getDocuments() == null) {
-                return Collections.emptyList();
+                continue;
             }
 
             // KakaoMap 응답 -> PartnerResponse로 변환
             for (PartnerSearchResponse.Document document : response.getDocuments()) {
                 PartnerResponse.Position position = PartnerResponse.buildPosition(document);
-
+                String combinedBenefitComment = String.join(" | ", benefitComments);
                 PartnerResponse responseItem = PartnerResponse.builder()
                         .partnerId(null)
                         .partnerName(document.getPlaceName())
@@ -114,7 +133,7 @@ public class PartnerService {
                         .categoryName(null)
                         .position(position)
                         .addressName(document.getAddressName())
-                        .benefit(benefit.getBenefitComment())
+                        .benefit(combinedBenefitComment)
                         .build();
 
                 result.add(responseItem);

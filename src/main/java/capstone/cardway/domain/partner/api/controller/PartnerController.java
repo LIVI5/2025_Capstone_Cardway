@@ -1,5 +1,7 @@
 package capstone.cardway.domain.partner.api.controller;
 
+import capstone.cardway.domain.benefit.domain.dto.CardBenefitDto;
+import capstone.cardway.domain.benefit.service.BenefitService;
 import capstone.cardway.domain.partner.api.dto.PartnerDto;
 import capstone.cardway.domain.partner.api.dto.req.PartnerSearchRequest;
 import capstone.cardway.domain.partner.api.dto.res.PartnerResponse;
@@ -21,6 +23,7 @@ import java.util.List;
 public class PartnerController {
     private static final Logger log = LoggerFactory.getLogger(PartnerController.class);
     private final PartnerService partnerService;
+    private final BenefitService benefitService;
 
     @GetMapping("/partners")
     public ResponseEntity<List<PartnerResponse>> getNearbyBenefitPartners(
@@ -36,5 +39,27 @@ public class PartnerController {
         List<PartnerResponse> nearbyPartners = partnerService.findNearbyBenefitPartners(userId, request);
 
         return ResponseEntity.ok(nearbyPartners);
+    }
+
+    @GetMapping("/partners/{categoryCode}")
+    public ResponseEntity<List<CardBenefitDto>> getCardBenefitsByCategoryCode(
+            @AuthenticationPrincipal CustomOAuth2User principal,
+            @PathVariable String categoryCode) {
+
+        int userIdInt = principal.getUser().getUserId();
+        Long userId = (long) userIdInt;
+
+        log.info("API 호출: 카테고리 혜택 조회. User ID: {}, Category Code: {}", userId, categoryCode);
+
+        List<CardBenefitDto> benefits = benefitService.getBenefitsForKakaoMapClick(
+                userId,
+                categoryCode
+        );
+
+        if (benefits.isEmpty()) {
+            return ResponseEntity.ok(benefits);
+        }
+
+        return ResponseEntity.ok(benefits);
     }
 }
