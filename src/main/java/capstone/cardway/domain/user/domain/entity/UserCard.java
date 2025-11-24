@@ -5,6 +5,7 @@ import capstone.cardway.global.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.*;
 
+@Setter
 @Entity
 @Getter
 @Builder
@@ -40,6 +41,9 @@ public class UserCard extends BaseEntity {
     // 승인내역 조회에 사용
     @Column(nullable = false)
     private String codefCardNo;
+
+    @Column
+    private boolean isMain;
 
     @Column(name = "card_company_code", nullable = false)  // 추가
     private String cardCompanyCode;

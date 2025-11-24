@@ -30,6 +30,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -115,6 +116,11 @@ public class CodefService {
                 .orElseThrow(() -> new BusinessException(ResponseCode.USER_NOT_FOUND));
 
         try {
+            final AtomicBoolean hasMainCard = new AtomicBoolean(
+                    userCardRepository.findByUserAndIsMainTrue(user).isPresent()
+            );
+            log.info("User {} currently has main card: {}", userId, hasMainCard);
+
             HashMap<String, Object> params = new HashMap<>();
             params.put("connectedId", connectedId);
             params.put("organization", cardCompanyCode);
@@ -153,12 +159,24 @@ public class CodefService {
                                     }
 
                                     String lastFour = codefCardNo.substring(codefCardNo.length() - 4);
+
+                                    boolean isNewMain = false;
+
+                                    if (!hasMainCard.get()) {
+                                        // 메인 카드가 없었다면, 이 카드를 메인으로 설정하고 상태 업데이트
+                                        isNewMain = true;
+
+                                        hasMainCard.set(true);
+                                        log.info("첫 메인 카드 설정됨: {}", info.getName());
+                                    }
+
                                     UserCard newUserCard = UserCard.builder()
                                             .user(user)
                                             .card(masterCard)
                                             .codefCardNo(codefCardNo)
                                             .lastFourDigits(lastFour)
                                             .cardCompanyCode(cardCompanyCode)
+                                            .isMain(isNewMain)
                                             .build();
                                     userCardRepository.save(newUserCard);
                                     log.info("새 카드 등록: {}", info.getName());

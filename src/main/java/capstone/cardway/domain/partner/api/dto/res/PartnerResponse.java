@@ -16,6 +16,8 @@ public class PartnerResponse {
     private String partnerImageUrl;
     private String categoryName;
     private Position position; // 위치 정보
+    private String addressName;
+    private String benefit;
 
     @Getter
     @Builder
