@@ -22,12 +22,6 @@ public class Partner extends BaseEntity {
     @Column(name = "partner_name", nullable = false)
     private String partnerName;
 
-    @Column(name = "latitude")
-    private Double latitude;
-
-    @Column(name = "longitude")
-    private Double longitude;
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id")
     private Category category;
