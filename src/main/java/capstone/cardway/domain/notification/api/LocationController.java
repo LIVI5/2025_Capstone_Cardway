@@ -15,13 +15,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/location")
+@RequestMapping("/api/notification")
 @RequiredArgsConstructor
 public class LocationController {
 
     private final LocationBenefitService locationBenefitService;
 
-    @PostMapping("/check-benefits")
+    @PostMapping("/check")
     public ResponseEntity<BaseResponse<LocationBenefitDTO.Response>> checkNearbyBenefits(
             @AuthenticationPrincipal CustomOAuth2User principal,
             @RequestBody LocationBenefitDTO.Request request

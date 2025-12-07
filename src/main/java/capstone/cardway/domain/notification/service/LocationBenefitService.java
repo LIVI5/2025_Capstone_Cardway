@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class LocationBenefitService {
 
-    private static final int RADIUS_METERS = 30;  // 30m 반경
+    private static final int RADIUS_METERS =30;  // 30m 반경
 
     private final UserRepository userRepository;
     private final UserCardRepository userCardRepository;
