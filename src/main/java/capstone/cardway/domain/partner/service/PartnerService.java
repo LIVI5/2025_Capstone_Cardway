@@ -2,13 +2,11 @@ package capstone.cardway.domain.partner.service;
 
 import capstone.cardway.domain.benefit.domain.entity.Benefit;
 import capstone.cardway.domain.benefit.repository.BenefitRepository;
-import capstone.cardway.domain.card.repository.CardRepository;
 import capstone.cardway.domain.card.repository.UserCardRepository;
 import capstone.cardway.domain.partner.api.dto.PartnerDto;
 import capstone.cardway.domain.partner.api.dto.req.PartnerSearchRequest;
 import capstone.cardway.domain.partner.api.dto.res.PartnerSearchResponse;
 import capstone.cardway.domain.partner.api.dto.res.PartnerResponse;
-import capstone.cardway.domain.partner.domain.entity.Partner;
 import capstone.cardway.domain.partner.repository.PartnerRepository;
 import capstone.cardway.domain.user.domain.entity.User;
 import capstone.cardway.domain.user.domain.entity.UserCard;

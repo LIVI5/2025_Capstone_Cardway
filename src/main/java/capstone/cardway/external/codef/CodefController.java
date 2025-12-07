@@ -1,4 +1,4 @@
-package capstone.cardway.controller;
+package capstone.cardway.external.codef;
 
 import capstone.cardway.domain.user.domain.entity.User;
 import capstone.cardway.domain.user.repository.UserRepository;

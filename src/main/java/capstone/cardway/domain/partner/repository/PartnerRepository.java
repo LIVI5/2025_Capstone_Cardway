@@ -18,4 +18,29 @@ public interface PartnerRepository extends JpaRepository <Partner , Long> {
             "    )" +
             ")")
     List<PartnerDto> findPartnersWithBenefitsByUser(@Param("user") User user);
+
+    // 현재 위치 기준 주변 가맹점 찾기
+    @Query(value = """
+        SELECT p.*, 
+               (6371 * acos(
+                   cos(radians(:latitude)) * 
+                   cos(radians(p.latitude)) * 
+                   cos(radians(p.longitude) - radians(:longitude)) + 
+                   sin(radians(:latitude)) * 
+                   sin(radians(p.latitude))
+               )) AS distance
+        FROM partner p
+        WHERE p.latitude IS NOT NULL 
+          AND p.longitude IS NOT NULL
+        HAVING distance <= :radiusKm
+        ORDER BY distance
+        """, nativeQuery = true)
+    List<Partner> findNearbyPartners(
+            @Param("latitude") double latitude,
+            @Param("longitude") double longitude,
+            @Param("radiusKm") double radiusKm
+    );
+
+    @Query("SELECT p FROM Partner p WHERE p.category.categoryCode = :categoryCode")
+    List<Partner> findByCategoryCategoryCode(@Param("categoryCode") String categoryCode);
 }

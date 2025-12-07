@@ -1,4 +1,4 @@
-package capstone.cardway.controller.dto;
+package capstone.cardway.external.codef.dto.request;
 
 import lombok.Getter;
 import lombok.NoArgsConstructor;

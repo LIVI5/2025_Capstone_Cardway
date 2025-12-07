@@ -1,4 +1,4 @@
-package capstone.cardway.controller;
+package capstone.cardway.domain.card.api.controller;
 
 import capstone.cardway.domain.card.domain.dto.CardDetailResponse;
 import capstone.cardway.domain.card.domain.dto.MyCardResponse;
