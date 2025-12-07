@@ -12,6 +12,8 @@ import lombok.Setter;
 @NoArgsConstructor
 public class CardBenefitDto {
     private String cardName;
+    private long cardId;
     private CardCompany cardCompany;
     private String benefitComment;
+
 }

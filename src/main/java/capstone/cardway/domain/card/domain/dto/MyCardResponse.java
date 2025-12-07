@@ -20,6 +20,7 @@ public class MyCardResponse {
     private String company;
     private String lastFourDigits;
     private List<String> partners;
+    private boolean isMain;
 
     public static MyCardResponse from(UserCard userCard) {
 
@@ -42,7 +43,8 @@ public class MyCardResponse {
                 card.getCardName(),
                 card.getCardCompany().getDescription(),
                 userCard.getLastFourDigits(),
-                partnerNames
+                partnerNames,
+                userCard.isMain()
         );
     }
 }

@@ -9,6 +9,7 @@ import lombok.*;
 @Builder
 public class FinalCardBenefitDto {
     private String cardName;
+    private long cardId;
     private String cardCompany;
     private String benefitComment;
 }

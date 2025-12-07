@@ -23,11 +23,17 @@ public class BenefitService {
         );
 
         return rawBenefits.stream()
-                .map(raw -> FinalCardBenefitDto.builder()
-                        .cardName(raw.getCardName())
-                        .cardCompany(raw.getCardCompany().getDescription())
-                        .benefitComment(raw.getBenefitComment())
-                        .build())
+                .map(raw -> {
+                    String benefitComment = raw.getBenefitComment();
+                    String cleanedComment = benefitComment.replaceAll("\\(\\)", "");
+
+                    return FinalCardBenefitDto.builder()
+                            .cardName(raw.getCardName())
+                            .cardId(raw.getCardId())
+                            .cardCompany(raw.getCardCompany().getDescription())
+                            .benefitComment(cleanedComment) 
+                            .build();
+                })
                 .collect(Collectors.toList());
     }
 }

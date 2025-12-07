@@ -23,7 +23,7 @@ public interface BenefitRepository extends JpaRepository<Benefit, Long>{
 
     List<Benefit> findAllByCard(Card card);
 
-    @Query("SELECT NEW capstone.cardway.domain.benefit.domain.dto.CardBenefitDto(b.card.cardName, b.card.cardCompany, b.benefitComment) " +
+    @Query("SELECT NEW capstone.cardway.domain.benefit.domain.dto.CardBenefitDto(b.card.cardName, b.card.cardId, b.card.cardCompany, b.benefitComment) " +
             "FROM Benefit b " +
             "JOIN UserCard uc ON b.card = uc.card " +
             "WHERE uc.user.userId = :userId AND b.category.categoryCode = :categoryCode")
