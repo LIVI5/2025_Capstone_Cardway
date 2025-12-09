@@ -22,7 +22,6 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication)
         throws IOException {
         String accessToken = jwtTokenProvider.createAccessToken(authentication);
-
         String targetUrl = "https://dev-cardway-fe.vercel.app/oauth/callback?token=" + accessToken;
         getRedirectStrategy().sendRedirect(request, response, targetUrl);
     }
