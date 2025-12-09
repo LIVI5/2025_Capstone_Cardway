@@ -12,4 +12,5 @@ public class FinalCardBenefitDto {
     private long cardId;
     private String cardCompany;
     private String benefitComment;
+    private String cardImage;
 }
