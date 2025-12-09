@@ -23,7 +23,7 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
         throws IOException {
         String accessToken = jwtTokenProvider.createAccessToken(authentication);
 
-        String targetUrl = "http://localhost:3000/oauth/callback?token=" + accessToken;
+        String targetUrl = "http://localhost:5173/oauth/callback?token=" + accessToken;
         getRedirectStrategy().sendRedirect(request, response, targetUrl);
     }
 
