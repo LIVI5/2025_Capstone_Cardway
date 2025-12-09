@@ -23,6 +23,8 @@ public class MyCardResponse {
     private boolean isMain;
     private String cardImageUrl;
 
+    private Long cardId;
+
     public static MyCardResponse from(UserCard userCard) {
 
         Card card = userCard.getCard();
@@ -46,7 +48,8 @@ public class MyCardResponse {
                 userCard.getLastFourDigits(),
                 partnerNames,
                 userCard.isMain(),
-                card.getCardImageUrl()
+                card.getCardImageUrl(),
+                card.getCardId()
         );
     }
 }
