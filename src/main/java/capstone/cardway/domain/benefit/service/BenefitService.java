@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -25,12 +26,11 @@ public class BenefitService {
                 kakaoCategoryCode
         );
 
-        return rawBenefits.stream()
+        List<FinalCardBenefitDto> benefits = rawBenefits.stream()
                 .map(raw -> {
                     String benefitComment = raw.getBenefitComment();
                     String cleanedComment = benefitComment.replaceAll("\\(\\)", "");
                     String cardImage = cardRepository.findCardImageUrlByCardId(raw.getCardId());
-                    System.out.println('c'+cardImage);
                     return FinalCardBenefitDto.builder()
                             .cardName(raw.getCardName())
                             .cardId(raw.getCardId())
@@ -40,6 +40,18 @@ public class BenefitService {
                             .build();
                 })
                 .collect(Collectors.toList());
+
+        benefits = benefits.stream()
+                .collect(Collectors.collectingAndThen(
+                        Collectors.toMap(
+                                FinalCardBenefitDto::getCardId,
+                                dto -> dto,
+                                (existing, duplicate) -> existing
+                        ),
+                        map -> new ArrayList<>(map.values())
+                ));
+
+        return benefits;
     }
 }
 
