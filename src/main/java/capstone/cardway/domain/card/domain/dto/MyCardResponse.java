@@ -24,6 +24,7 @@ public class MyCardResponse {
     private String cardImageUrl;
 
     private Long cardId;
+    private Long userCardId;
 
     public static MyCardResponse from(UserCard userCard) {
 
@@ -49,7 +50,8 @@ public class MyCardResponse {
                 partnerNames,
                 userCard.isMain(),
                 card.getCardImageUrl(),
-                card.getCardId()
+                card.getCardId(),
+                userCard.getUserCardId()
         );
     }
 }
