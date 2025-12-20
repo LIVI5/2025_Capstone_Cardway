@@ -90,17 +90,17 @@ public class CodefService {
             ConnectedIdResponse parsedResponse = objectMapper.readValue(response, ConnectedIdResponse.class);
 
             // 응답 코드 검증 추가
-            String resultCode = parsedResponse.getData().getErrorList().isEmpty() ?
-                    parsedResponse.getData().getSuccessList().get(0).getCode() :
-                    parsedResponse.getData().getErrorList().get(0).getCode();
-            if (!"CF-00000".equals(resultCode)) {
-                String message = parsedResponse.getData().getErrorList().isEmpty() ?
-                        parsedResponse.getData().getSuccessList().get(0).getMessage() :
-                        parsedResponse.getData().getErrorList().get(0).getMessage();
-                log.error("CODEF API failed - code: {}, message: {}", resultCode, message);
-                throw new BusinessException(ResponseCode.CODEF_API_ERROR,
-                        "카드사 로그인 실패: " + message);
-            }
+//            String resultCode = parsedResponse.getData().getErrorList().isEmpty() ?
+//                    parsedResponse.getData().getSuccessList().get(0).getCode() :
+//                    parsedResponse.getData().getErrorList().get(0).getCode();
+//            if (!"CF-00000".equals(resultCode)) {
+//                String message = parsedResponse.getData().getErrorList().isEmpty() ?
+//                        parsedResponse.getData().getSuccessList().get(0).getMessage() :
+//                        parsedResponse.getData().getErrorList().get(0).getMessage();
+//                log.error("CODEF API failed - code: {}, message: {}", resultCode, message);
+//                throw new BusinessException(ResponseCode.CODEF_API_ERROR,
+//                        "카드사 로그인 실패: " + message);
+//            }
 
             String connectedId = hasConnectedId ? user.getConnectedId() : parsedResponse.getData().getConnectedId();
 
@@ -117,8 +117,8 @@ public class CodefService {
             userRepository.save(user);
 
             return connectedId;
-        } catch (BusinessException e) {
-            throw e;
+//        } catch (BusinessException e) {
+//            throw e;
         } catch (Exception e) {
             log.error("CODEF API request failed: {}", e.getMessage(), e);
             throw new BusinessException(ResponseCode.CODEF_API_ERROR, "CODEF 연결 실패");
